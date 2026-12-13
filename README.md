@@ -1,10 +1,14 @@
 # Go Projects
 
-A collection of my Go projects, organized into separate directories.
+A collection of Go projects:
+
+- [TasksAPI](./TasksAPI) - RESTful task API built with Go and Echo.
+- [BookmarksAPI](./BookmarksAPI) - Bookmark API project.
+- [TaskManagerCLI](./TaskManagerCLI) - Command-line task manager.
 
 ## Getting started
 
 - Install [Go](https://go.dev/dl/).
-- Browse to a project directory and follow its instructions, if provided.
-- To run a project, use `go run .` from its directory.
-- To run its tests, use `go test ./...` from its directory.
+- Browse to a project directory for project-specific instructions.
+- Run a project with `go run .` from the project directory.
+- Run tests with `go test ./...` from the project directory or repository root.
