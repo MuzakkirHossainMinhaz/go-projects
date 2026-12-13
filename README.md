@@ -2,9 +2,9 @@
 
 A collection of Go projects:
 
-- [TasksAPI](./TasksAPI) - RESTful task API built with Go and Echo.
-- [BookmarksAPI](./BookmarksAPI) - Bookmark API project.
-- [TaskManagerCLI](./TaskManagerCLI) - Command-line task manager.
+- [TasksAPI](./TasksAPI) - A RESTful API for creating, updating, listing, and deleting tasks. It is built with Go and Echo v5, with Google UUIDs for task IDs and in-memory storage.
+- [BookmarksAPI](./BookmarksAPI) - A REST API for managing bookmark titles and URLs with create, read, update, and delete operations. It uses Go and the Gin web framework with in-memory storage.
+- [TaskManagerCLI](./TaskManagerCLI) - An interactive command-line app for adding, prioritizing, completing, and removing tasks. It uses standard Go libraries to save and reload tasks as JSON in `tasks.txt`.
 
 ## Getting started
 
