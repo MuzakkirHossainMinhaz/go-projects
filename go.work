@@ -1,7 +1,8 @@
-go 1.27.2
+go 1.27.4
 
-use ./TaskManagerCLI
-
-use ./BookmarksAPI
-
-use ./TasksAPI
+use (
+	./TaskManagerCLI
+	./BookmarksAPI
+	./TasksAPI
+	./TodoAPI
+)
