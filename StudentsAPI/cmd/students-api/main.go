@@ -1,7 +1,55 @@
 package main
 
-import "fmt"
+import (
+	"StudentsAPI/internal/config"
+	"context"
+	"fmt"
+	"log"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
 
 func main() {
-	fmt.Println("Welcome to the Students API!")
+	// load configuration
+	cfg := config.MustLoadConfig()
+
+	// setup router
+	router := http.NewServeMux()
+	router.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("Welcome to the Students API!"))
+	})
+
+	// setup server
+	httpServer := &http.Server{
+		Addr:    fmt.Sprintf("%s:%d", cfg.HTTPServer.Host, cfg.HTTPServer.Port),
+		Handler: router,
+	}
+
+	log.Printf("Starting server on %s:%d\n", cfg.HTTPServer.Host, cfg.HTTPServer.Port)
+
+	done := make(chan os.Signal, 1)
+	signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	go func() {
+		err := httpServer.ListenAndServe()
+		if err != nil {
+			log.Fatalf("Error starting server: %v", err)
+		}
+	}()
+
+	<-done
+
+	slog.Info("Shutting down server...")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := httpServer.Shutdown(ctx); err != nil {
+		slog.Error("Error shutting down server:", slog.String("error", err.Error()))
+	}
+
+	slog.Info("Server stopped gracefully")
 }
