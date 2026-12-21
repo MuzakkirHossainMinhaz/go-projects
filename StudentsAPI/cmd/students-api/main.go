@@ -3,6 +3,7 @@ package main
 import (
 	"StudentsAPI/internal/config"
 	"StudentsAPI/internal/http/handlers/student"
+	"StudentsAPI/internal/storage/sqlite"
 	"context"
 	"fmt"
 	"log"
@@ -17,6 +18,13 @@ import (
 func main() {
 	// load configuration
 	cfg := config.MustLoadConfig()
+
+	// setup database storage
+	_, err := sqlite.New(cfg)
+	if err != nil {
+		log.Fatalf("Error setting up database storage: %v", err)
+	}
+	slog.Info("Database storage setup successfully")
 
 	// setup router
 	router := http.NewServeMux()
