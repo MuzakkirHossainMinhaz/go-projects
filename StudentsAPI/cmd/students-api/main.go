@@ -28,12 +28,16 @@ func main() {
 
 	// setup router
 	router := http.NewServeMux()
-	router.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+	router.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Welcome to the Students API!"))
 	})
 
 	// setup student handler
-	router.HandleFunc("POST /api/students", student.New(storage))
+	router.HandleFunc("POST /api/students", student.Create(storage))
+	router.HandleFunc("GET /api/students", student.GetAll(storage))
+	router.HandleFunc("GET /api/students/{id}", student.GetById(storage))
+	router.HandleFunc("PUT /api/students/{id}", student.UpdateById(storage))
+	router.HandleFunc("DELETE /api/students/{id}", student.DeleteById(storage))
 
 	// setup server
 	httpServer := &http.Server{
