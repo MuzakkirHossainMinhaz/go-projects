@@ -2,6 +2,7 @@ package main
 
 import (
 	"StudentsAPI/internal/config"
+	"StudentsAPI/internal/http/handlers/student"
 	"context"
 	"fmt"
 	"log"
@@ -19,9 +20,12 @@ func main() {
 
 	// setup router
 	router := http.NewServeMux()
-	router.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+	router.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Welcome to the Students API!"))
 	})
+
+	// setup student handler
+	router.HandleFunc("POST /api/students", student.New())
 
 	// setup server
 	httpServer := &http.Server{
