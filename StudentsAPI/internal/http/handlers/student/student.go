@@ -1,7 +1,6 @@
 package student
 
 import (
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -30,8 +29,7 @@ func Create(storage storage.StudentStorage) http.HandlerFunc {
 
 		id, err := storage.CreateStudent(student)
 		if err != nil {
-			slog.Error("Error creating student in storage", slog.String("error", err.Error()))
-			writeJSON(w, http.StatusInternalServerError, response.GeneralError(err))
+			writeStorageError(w, "Error creating student in storage", err)
 			return
 		}
 
@@ -190,8 +188,12 @@ func validateStudent(w http.ResponseWriter, student types.Student) bool {
 }
 
 func writeStorageError(w http.ResponseWriter, message string, err error) {
-	if errors.Is(err, sql.ErrNoRows) {
-		writeJSON(w, http.StatusNotFound, response.GeneralError(errors.New("student not found")))
+	if errors.Is(err, storage.ErrDuplicateEmail) {
+		writeJSON(w, http.StatusConflict, response.GeneralError(errors.New("student email already exists")))
+		return
+	}
+	if errors.Is(err, storage.ErrStudentNotFound) {
+		writeJSON(w, http.StatusNotFound, response.GeneralError(storage.ErrStudentNotFound))
 		return
 	}
 	slog.Error(message, slog.String("error", err.Error()))

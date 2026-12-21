@@ -2,11 +2,15 @@ package sqlite
 
 import (
 	"StudentsAPI/internal/config"
+	studentstorage "StudentsAPI/internal/storage"
 	"StudentsAPI/internal/types"
 	"database/sql"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/mattn/go-sqlite3"
 )
 
 type Storage struct {
@@ -14,6 +18,12 @@ type Storage struct {
 }
 
 func New(cfg *config.Config) (*Storage, error) {
+	if dir := filepath.Dir(cfg.StoragePath); dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return nil, fmt.Errorf("create storage directory: %w", err)
+		}
+	}
+
 	db, err := sql.Open("sqlite3", cfg.StoragePath)
 	if err != nil {
 		return nil, err
@@ -26,11 +36,17 @@ func New(cfg *config.Config) (*Storage, error) {
 		age INTEGER
 	);`)
 	if err != nil {
+		db.Close()
 		return nil, err
 	}
-	defer stmt.Close()
 
 	if _, err := stmt.Exec(); err != nil {
+		stmt.Close()
+		db.Close()
+		return nil, err
+	}
+	if err := stmt.Close(); err != nil {
+		db.Close()
 		return nil, err
 	}
 
@@ -48,7 +64,7 @@ func (s *Storage) CreateStudent(student types.Student) (int64, error) {
 
 	result, err := stmt.Exec(student.Name, student.Email, student.Age)
 	if err != nil {
-		return 0, err
+		return 0, mapSQLiteError(err)
 	}
 
 	id, err := result.LastInsertId()
@@ -98,8 +114,8 @@ func (s *Storage) GetStudentByID(id int64) (types.Student, error) {
 
 	err = stmt.QueryRow(id).Scan(&student.ID, &student.Name, &student.Email, &student.Age)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return types.Student{}, fmt.Errorf("student with ID %d not found", id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return types.Student{}, fmt.Errorf("student with ID %d: %w", id, studentstorage.ErrStudentNotFound)
 		}
 		return types.Student{}, err
 	}
@@ -116,7 +132,7 @@ func (s *Storage) UpdateStudent(student types.Student) error {
 
 	result, err := stmt.Exec(student.Name, student.Email, student.Age, student.ID)
 	if err != nil {
-		return err
+		return mapSQLiteError(err)
 	}
 
 	rowsAffected, err := result.RowsAffected()
@@ -124,7 +140,7 @@ func (s *Storage) UpdateStudent(student types.Student) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return sql.ErrNoRows
+		return fmt.Errorf("student with ID %d: %w", student.ID, studentstorage.ErrStudentNotFound)
 	}
 
 	return nil
@@ -147,8 +163,16 @@ func (s *Storage) DeleteStudent(id int64) error {
 		return err
 	}
 	if rowsAffected == 0 {
-		return sql.ErrNoRows
+		return fmt.Errorf("student with ID %d: %w", id, studentstorage.ErrStudentNotFound)
 	}
 
 	return nil
+}
+
+func mapSQLiteError(err error) error {
+	var sqliteErr sqlite3.Error
+	if errors.As(err, &sqliteErr) && sqliteErr.ExtendedCode == sqlite3.ErrConstraintUnique {
+		return fmt.Errorf("%w: %v", studentstorage.ErrDuplicateEmail, err)
+	}
+	return err
 }

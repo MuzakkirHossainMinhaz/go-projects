@@ -5,6 +5,7 @@ import (
 	"StudentsAPI/internal/http/handlers/student"
 	"StudentsAPI/internal/storage/sqlite"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"log/slog"
@@ -24,6 +25,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("Error setting up database storage: %v", err)
 	}
+	defer func() {
+		if err := storage.Db.Close(); err != nil {
+			slog.Error("Error closing database storage", slog.String("error", err.Error()))
+		}
+	}()
 	slog.Info("Database storage setup successfully")
 
 	// setup router
@@ -36,7 +42,7 @@ func main() {
 	router.HandleFunc("POST /api/students", student.Create(storage))
 	router.HandleFunc("GET /api/students", student.GetAll(storage))
 	router.HandleFunc("GET /api/students/{id}", student.GetById(storage))
-	router.HandleFunc("PUT /api/students/{id}", student.UpdateById(storage))
+	router.HandleFunc("PATCH /api/students/{id}", student.UpdateById(storage))
 	router.HandleFunc("DELETE /api/students/{id}", student.DeleteById(storage))
 
 	// setup server
@@ -49,14 +55,19 @@ func main() {
 
 	done := make(chan os.Signal, 1)
 	signal.Notify(done, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
+	serverErrors := make(chan error, 1)
 	go func() {
-		err := httpServer.ListenAndServe()
-		if err != nil {
-			log.Fatalf("Error starting server: %v", err)
-		}
+		serverErrors <- httpServer.ListenAndServe()
 	}()
 
-	<-done
+	select {
+	case <-done:
+	case err := <-serverErrors:
+		if !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("HTTP server stopped unexpectedly", slog.String("error", err.Error()))
+		}
+		return
+	}
 
 	slog.Info("Shutting down server...")
 
@@ -65,6 +76,10 @@ func main() {
 
 	if err := httpServer.Shutdown(ctx); err != nil {
 		slog.Error("Error shutting down server:", slog.String("error", err.Error()))
+		if closeErr := httpServer.Close(); closeErr != nil {
+			slog.Error("Error closing HTTP server", slog.String("error", closeErr.Error()))
+		}
+		return
 	}
 
 	slog.Info("Server stopped gracefully")
