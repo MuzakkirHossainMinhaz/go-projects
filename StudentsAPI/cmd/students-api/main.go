@@ -20,7 +20,7 @@ func main() {
 	cfg := config.MustLoadConfig()
 
 	// setup database storage
-	_, err := sqlite.New(cfg)
+	storage, err := sqlite.New(cfg)
 	if err != nil {
 		log.Fatalf("Error setting up database storage: %v", err)
 	}
@@ -33,7 +33,7 @@ func main() {
 	})
 
 	// setup student handler
-	router.HandleFunc("POST /api/students", student.New())
+	router.HandleFunc("POST /api/students", student.New(storage))
 
 	// setup server
 	httpServer := &http.Server{

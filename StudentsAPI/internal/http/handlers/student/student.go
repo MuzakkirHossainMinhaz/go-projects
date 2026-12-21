@@ -7,13 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 
+	"StudentsAPI/internal/storage"
 	"StudentsAPI/internal/types"
 	"StudentsAPI/internal/utils/response"
 
 	"github.com/go-playground/validator/v10"
 )
 
-func New() http.HandlerFunc {
+func New(storage storage.StudentStorage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		slog.Info("Creating New Student")
 
@@ -37,6 +38,16 @@ func New() http.HandlerFunc {
 			return
 		}
 
+		// create student in storage
+		id, err := storage.CreateStudent(student.Name, student.Email, student.Age)
+		if err != nil {
+			slog.Error("Error creating student in storage", slog.String("error", err.Error()))
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+
+		slog.Info("Student created successfully,", slog.Int64("userId", id))
+		student.ID = id
 		response.WriteJson(w, http.StatusCreated, response.Response{
 			Status:  response.StatusSuccess,
 			Message: "Student created successfully",
