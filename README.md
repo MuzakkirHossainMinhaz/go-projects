@@ -3,6 +3,7 @@
 A collection of Go projects:
 
 - [BookmarksAPI](./BookmarksAPI) - A REST API for managing bookmark titles and URLs with create, read, update, and delete operations. It uses Go and the Gin web framework with in-memory storage.
+- [NoteCLI](./NoteCLI) - An interactive terminal application for creating and managing Markdown notes. It provides note creation, editing, filtering, previewing, and deletion, with notes stored as Markdown files in a user-level vault.
 - [StudentsAPI](./StudentsAPI) - A Go REST API for student records built with Go's `net/http` package, with SQLite persistence, request validation, and create, read, partial-update, and delete operations.
 - [TaskManagerCLI](./TaskManagerCLI) - An interactive command-line app for adding, prioritizing, completing, and removing tasks. It uses standard Go libraries to save and reload tasks as JSON in `tasks.txt`.
 - [TasksAPI](./TasksAPI) - A RESTful API for creating, updating, listing, and deleting tasks. It is built with Go and Echo v5, with Google UUIDs for task IDs and in-memory storage.
